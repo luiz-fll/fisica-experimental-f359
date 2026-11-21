@@ -39,6 +39,10 @@ python -m pytest
 
 Dependências de execução: `numpy` ≥ 1.26, `pandas` ≥ 2.1, `matplotlib` ≥ 3.8, `scipy` ≥ 1.11 (ver `requirements.txt`). Os limites inferiores foram verificados com a suíte completa em Python 3.10, 3.11 e 3.12.
 
+## Relatório
+
+`python -m final.tabelas_tex --resultados final/resultados --metadados final/metadados_filmagens.csv --saida <pasta>/tabelas` gera as tabelas do relatório a partir dos resultados.
+
 ## Execução
 
 Validação e processamento de todas as filmagens, a partir da raiz do repositório:

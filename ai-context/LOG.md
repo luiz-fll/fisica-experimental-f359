@@ -204,3 +204,26 @@ Este arquivo é cumulativo e append-only. Cada execução de trabalho acrescenta
 - Decisão sobre a forma da análise principal (dia a dia agregado ou global com dia como fator).
 - Análise de sensibilidade (L alternativo, janelas, critério de mergulho).
 - Pressão de vapor do isopropanol a 25 °C é extrapolação; dependência de L com T não corrigida.
+
+## 2026-11-21 — Relatório final: hipóteses do parcial mantidas, análises de discussão registradas
+
+### Decisões do pesquisador
+- As hipóteses H1 e H2 e o modelo são os do relatório parcial, sem alteração.
+- As análises novas (constância de K, efeitos fixos dentro do pássaro, razões intra-filmagem) entram na discussão, como explicação de por que as hipóteses não se confirmaram. Não são novas hipóteses.
+- A caixa da balança ficou aberta nas filmagens analisadas; a filmagem piloto (caixa fechada) fica fora.
+
+### Alterações
+- `final/comparacao.py`: `analisar_janelas` passa a gravar `precisao_janelas.csv` (precisão relativa dos IC95% da taxa e do período por janela) e `constancia_K*.csv` com a figura `grafico_constancia_K.png`. `gerar_comparacao` passa a gravar `razao_agua_99.csv` (cálculo da razão água/álcool 99% usado no relatório, antes feito à mão). `pares_janela.csv` passa a incluir os IC95% da taxa.
+- `final/graficos.py`: `plotar_constancia_K`.
+- `final/tabelas_tex.py` (novo): exporta as tabelas LaTeX do relatório a partir de `final/resultados`, sem recálculo. Justificativa: os números do texto devem vir do código.
+- `final/metadados_filmagens.csv` (novo): horário de início (nome do vídeo) e estado da caixa de cada filmagem.
+- `ai-context/PROJECT.md`: seção 1A (modelo e hipóteses do parcial); registro das análises de discussão e das saídas novas; contrato de `tabelas_tex.py`.
+- Testes: `tests/test_relatorio_registro.py` (precisão relativa com fórmula manual; razão água/99; metadados contra os `.trk`; exportador LaTeX; consistência de colunas das tabelas). 217 testes.
+- Relatório final: `relatorio_final_v3` (LaTeX), com as seções de plano e modelo do parcial, resultados, discussão, conclusões e próximos passos.
+
+### Verificações
+- `python -m final.analisar`: 9 processadas, 0 falhas.
+- `python -m final.tabelas_tex`: 9 tabelas gravadas.
+- `python -m pytest`: 217 passed.
+- Erro encontrado e corrigido: tabela de hipóteses com alinhamento de 4 colunas e cabeçalho de 5 (teste de consistência adicionado).
+- Dados brutos, `dados_old/`, `dados_exemplo/` e `parcial/` não modificados.

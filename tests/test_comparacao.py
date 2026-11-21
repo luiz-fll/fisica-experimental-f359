@@ -140,3 +140,43 @@ def test_pares_janela_contem_L_r_por_janela(tmp_path):
 def test_lista_vazia_levanta_erro(tmp_path):
     with pytest.raises(ValueError):
         gerar_comparacao([], tmp_path)
+
+
+def test_analise_intra_recupera_inclinacao_menos_um_com_dados_sinteticos(tmp_path):
+    """Se τ = k/(L·r) dentro de cada filmagem, a inclinação intra deve ser −1 e a razão prevista."""
+    from final.comparacao import analisar_janelas
+
+    linhas = []
+    for i, (liq, lr0) in enumerate([("agua", 0.3), ("alcool 99%", 0.45), ("alcool 70%", 0.6)]):
+        for j, fator in enumerate([1.0, 0.8, 0.6]):
+            lr = lr0 * fator
+            linhas.append({
+                "id": f"f{i}", "liquido": liq, "dia": "2026-10-19", "janela": j + 1,
+                "tau_media_s": 7.0 * (i + 1) / lr, "L_r_W": lr, "taxa_g_min": lr / 36.0,
+                "ic95_taxa_g_min_inf": 0.9 * lr / 36.0, "ic95_taxa_g_min_sup": 1.1 * lr / 36.0,
+                "tau_ic95_inf_s": 0.9 * 7.0 * (i + 1) / lr, "tau_ic95_sup_s": 1.1 * 7.0 * (i + 1) / lr,
+                "n_ciclos": 5, "L_r_ic95_inf_W": 0.9 * lr, "L_r_ic95_sup_W": 1.1 * lr,
+            })
+    pares = pd.DataFrame(linhas)
+    analisar_janelas(pares, tmp_path / "an")
+    efeitos = pd.read_csv(tmp_path / "an" / "efeitos_fixos.csv")
+    intra = efeitos[efeitos["escopo"] == "dentro das filmagens (todas)"].iloc[0]
+    assert intra["inclinacao"] == pytest.approx(-1.0, abs=1e-9)
+    razoes = pd.read_csv(tmp_path / "an" / "razoes_intra.csv")
+    assert razoes["obs_sobre_prev"].tolist() == pytest.approx([1.0, 1.0, 1.0], rel=1e-9)
+
+
+def test_analise_intra_com_tau_independente_do_L_r_da_inclinacao_zero(tmp_path):
+    from final.comparacao import analisar_janelas
+
+    linhas = []
+    for i in range(3):
+        for j, lr in enumerate([0.3, 0.2, 0.1]):
+            linhas.append({"id": f"f{i}", "liquido": "agua", "dia": "d", "janela": j + 1,
+                           "tau_media_s": 20.0 + i, "L_r_W": lr, "taxa_g_min": lr / 36.0,
+                           "ic95_taxa_g_min_inf": 0.9 * lr / 36.0, "ic95_taxa_g_min_sup": 1.1 * lr / 36.0,
+                           "tau_ic95_inf_s": 19.0 + i, "tau_ic95_sup_s": 21.0 + i,
+                           "n_ciclos": 5, "L_r_ic95_inf_W": 0.9 * lr, "L_r_ic95_sup_W": 1.1 * lr})
+    analisar_janelas(pd.DataFrame(linhas), tmp_path / "an")
+    intra = pd.read_csv(tmp_path / "an" / "efeitos_fixos.csv").iloc[0]
+    assert abs(intra["inclinacao"]) < 1e-9

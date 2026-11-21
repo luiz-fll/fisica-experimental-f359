@@ -34,12 +34,18 @@ import pandas as pd
 
 from final.graficos import (
     DadosInsuficientes,
+    plotar_constancia_K,
+    plotar_intra_tau_lr,
+    plotar_razoes_intra,
+    plotar_trajetorias,
     plotar_comparacao_massa,
     plotar_comparacao_periodos,
     plotar_entre_dias,
     plotar_taxas_janelas,
     plotar_tau_vs_lr,
 )
+from scipy import stats
+
 from final.periodos import estatisticas_periodos
 
 ORDEM_H2_PREVISTA: tuple[str, ...] = ("alcool 99%", "alcool 70%", "agua")  # τ crescente, relatório parcial
@@ -113,7 +119,8 @@ def _hipoteses(linhas: pd.DataFrame) -> pd.DataFrame:
 def _pares_janela(item: dict) -> pd.DataFrame:
     per = item["tabelas"]["periodo_por_janela.csv"]
     mas = item["tabelas"]["massa_por_janela.csv"]
-    junto = per.merge(mas[["janela", "taxa_g_min", "L_r_W", "L_r_ic95_inf_W", "L_r_ic95_sup_W"]],
+    junto = per.merge(mas[["janela", "taxa_g_min", "ic95_taxa_g_min_inf", "ic95_taxa_g_min_sup",
+                           "L_r_W", "L_r_ic95_inf_W", "L_r_ic95_sup_W"]],
                       on="janela", how="left")
     junto = junto.rename(columns={
         "media_s": "tau_media_s",
@@ -125,6 +132,128 @@ def _pares_janela(item: dict) -> pd.DataFrame:
     junto.insert(0, "liquido", item["condicoes"]["liquido"])
     junto.insert(0, "id", item["id"])
     return junto
+
+
+
+def _regressao_efeitos_fixos(df: pd.DataFrame, grupo: str, x: str, y: str) -> dict:
+    """Inclinação de y contra x, centrando dentro de cada grupo (efeitos fixos de filmagem)."""
+    xc = df[x] - df.groupby(grupo)[x].transform("mean")
+    yc = df[y] - df.groupby(grupo)[y].transform("mean")
+    sxx = float(np.sum(xc**2))
+    b = float(np.sum(xc * yc) / sxx)
+    residuos = yc - b * xc
+    n = len(df)
+    gl = n - df[grupo].nunique() - 1
+    if gl < 1:
+        return {"inclinacao": np.nan, "ic95_inf": np.nan, "ic95_sup": np.nan, "n": n, "gl": gl}
+    erro = float(np.sqrt(np.sum(residuos**2) / gl / sxx))
+    t = float(stats.t.ppf(0.975, gl))
+    return {"inclinacao": b, "ic95_inf": b - t * erro, "ic95_sup": b + t * erro, "n": n, "gl": gl}
+
+
+def analisar_janelas(pares: pd.DataFrame, pasta_saida: Path) -> list[Path]:
+    """Análise intra-filmagem: como τ varia com L·r dentro de cada filmagem, e entre elas.
+
+    Modelo: τ = C|ΔT|/(L·r). Dentro de uma filmagem, o pássaro é o mesmo e C|ΔT| é
+    constante; a previsão é inclinação −1 em log τ × log(L·r). Entre filmagens, C|ΔT|
+    varia entre pássaros; a inclinação não precisa ser −1.
+
+    Entrada: pares de janelas (uma linha por filmagem e janela). Saídas em pasta_saida.
+    """
+    pasta_saida = Path(pasta_saida)
+    pasta_saida.mkdir(parents=True, exist_ok=True)
+    df = pares.dropna(subset=["tau_media_s", "L_r_W", "taxa_g_min"]).copy()
+    df = df[(df["tau_media_s"] > 0) & (df["L_r_W"] > 0)]
+    df["log_tau"] = np.log(df["tau_media_s"])
+    df["log_Lr"] = np.log(df["L_r_W"])
+    df["liquido_grupo"] = df["liquido"].map(
+        {"agua": "água", "alcool 70%": "álcool 70%", "alcool 99%": "álcool 99%"}
+    )
+
+    linhas = []
+    escopos = [("dentro das filmagens (todas)", df, "id")]
+    for liq, nome in (("agua", "água"), ("alcool 70%", "álcool 70%"), ("alcool 99%", "álcool 99%")):
+        sub = df[df["liquido"] == liq]
+        if len(sub):
+            escopos.append((f"dentro das filmagens: {nome}", sub, "id"))
+    for nome, sub, grupo in escopos:
+        r = _regressao_efeitos_fixos(sub, grupo, "log_Lr", "log_tau")
+        linhas.append({"escopo": nome, "relacao": "log τ ~ log(L·r)", **r})
+
+    medias = df.groupby("id").agg(log_tau=("log_tau", "mean"), log_Lr=("log_Lr", "mean")).reset_index()
+    if len(medias) >= 3:
+        lr = stats.linregress(medias["log_Lr"], medias["log_tau"])
+        t = stats.t.ppf(0.975, len(medias) - 2)
+        linhas.append({
+            "escopo": "entre filmagens (médias)", "relacao": "log τ ~ log(L·r)",
+            "inclinacao": lr.slope, "ic95_inf": lr.slope - t * lr.stderr,
+            "ic95_sup": lr.slope + t * lr.stderr, "n": len(medias), "gl": len(medias) - 2,
+        })
+    efeitos = pd.DataFrame(linhas)
+    destino = pasta_saida / "efeitos_fixos.csv"
+    efeitos.to_csv(destino, index=False)
+    gravados = [destino]
+
+    razoes = []
+    for ident, g in df.groupby("id"):
+        g = g.sort_values("janela")
+        if len(g) < 2:
+            continue
+        j1, j3 = g.iloc[0], g.iloc[-1]
+        prev = j1["L_r_W"] / j3["L_r_W"]
+        obs = j3["tau_media_s"] / j1["tau_media_s"]
+        razoes.append({
+            "id": ident, "liquido": j1["liquido"], "dia": j1["dia"],
+            "razao_taxa_j3_j1": j3["taxa_g_min"] / j1["taxa_g_min"],
+            "razao_Lr_j3_j1": j3["L_r_W"] / j1["L_r_W"],
+            "razao_tau_observada_j3_j1": obs,
+            "razao_tau_prevista_j3_j1": prev,
+            "obs_sobre_prev": obs / prev,
+        })
+    razoes_df = pd.DataFrame(razoes)
+    destino = pasta_saida / "razoes_intra.csv"
+    razoes_df.to_csv(destino, index=False)
+    gravados.append(destino)
+
+    # Precisão relativa das taxas e dos períodos por janela (meia-largura do IC95% / valor).
+    precisao = df.assign(
+        taxa_meia_relativa_ic95=((df["ic95_taxa_g_min_sup"] - df["ic95_taxa_g_min_inf"]) / 2.0) / df["taxa_g_min"],
+        tau_meia_relativa_ic95=((df["tau_ic95_sup_s"] - df["tau_ic95_inf_s"]) / 2.0) / df["tau_media_s"],
+    )[["id", "liquido", "dia", "janela", "taxa_g_min", "taxa_meia_relativa_ic95",
+       "tau_media_s", "tau_meia_relativa_ic95"]]
+    destino = pasta_saida / "precisao_janelas.csv"
+    precisao.to_csv(destino, index=False)
+    gravados.append(destino)
+
+    # Constância de K = τ·(L·r) = C|ΔT|: constante dentro do pássaro, variável entre pássaros.
+    kdf = df.assign(K=df["tau_media_s"] * df["L_r_W"])
+    kdf = kdf.assign(K_media_filmagem=kdf.groupby("id")["K"].transform("mean"))
+    resumo_k = kdf.groupby("id").agg(liquido=("liquido", "first"), dia=("dia", "first"),
+                                     K_media=("K", "mean"), K_dp=("K", "std"), n_janelas=("K", "size"))
+    resumo_k["K_cv"] = resumo_k["K_dp"] / resumo_k["K_media"]
+    destino = pasta_saida / "constancia_K.csv"
+    resumo_k.reset_index().to_csv(destino, index=False)
+    gravados.append(destino)
+    cv_entre = float(resumo_k["K_media"].std() / resumo_k["K_media"].mean())
+    cv_dentro = float(resumo_k["K_cv"].mean())
+    pd.DataFrame([{"cv_medio_dentro_filmagens": cv_dentro, "cv_entre_filmagens": cv_entre}]).to_csv(
+        pasta_saida / "constancia_K_resumo.csv", index=False)
+    gravados.append(pasta_saida / "constancia_K_resumo.csv")
+    try:
+        gravados.append(plotar_constancia_K(kdf, pasta_saida / "grafico_constancia_K.png"))
+    except DadosInsuficientes:
+        pass
+
+    for nome, funcao in (
+        ("grafico_intra_tau_lr.png", lambda c: plotar_intra_tau_lr(df, c)),
+        ("grafico_trajetorias.png", lambda c: plotar_trajetorias(df, c)),
+        ("grafico_razoes_intra.png", lambda c: plotar_razoes_intra(razoes_df, c)),
+    ):
+        try:
+            gravados.append(funcao(pasta_saida / nome))
+        except DadosInsuficientes:
+            pass
+    return gravados
 
 
 def gerar_comparacao(processadas: list[dict], pasta_saida: Path) -> list[Path]:
@@ -190,6 +319,25 @@ def gerar_comparacao(processadas: list[dict], pasta_saida: Path) -> list[Path]:
 
     pasta_ent = pasta_saida / "entre_dias"
     pasta_ent.mkdir(parents=True, exist_ok=True)
+
+    razoes_ag = []
+    for dia, grupo in linhas.groupby("dia", sort=True):
+        agua = grupo[grupo["liquido"] == "agua"]
+        alc99 = grupo[grupo["liquido"] == "alcool 99%"]
+        if len(agua) != 1 or len(alc99) != 1:
+            continue
+        a, b = agua.iloc[0], alc99.iloc[0]
+        obs = a["tau_media_s"] / b["tau_media_s"]
+        prev_lr = b["L_r_W"] / a["L_r_W"]
+        prev_taxa = b["taxa_g_min"] / a["taxa_g_min"]
+        razoes_ag.append({
+            "dia": dia, "tau_agua_s": a["tau_media_s"], "tau_alcool99_s": b["tau_media_s"],
+            "razao_tau_observada": obs, "razao_prevista_por_L_r": prev_lr,
+            "razao_prevista_so_pela_taxa": prev_taxa, "observada_sobre_prevista_L_r": obs / prev_lr,
+        })
+    destino = pasta_ent / "razao_agua_99.csv"
+    pd.DataFrame(razoes_ag).to_csv(destino, index=False)
+    gravados.append(destino)
     variacao = linhas.sort_values(["liquido", "dia"])[[
         "liquido", "dia", "temperatura_c", "umidade_pct", "n_ciclos", "tau_media_s", "tau_ic95_inf_s",
         "tau_ic95_sup_s", "taxa_g_min", "taxa_ic95_inf_g_min", "taxa_ic95_sup_g_min", "L_r_W",
@@ -214,6 +362,8 @@ def gerar_comparacao(processadas: list[dict], pasta_saida: Path) -> list[Path]:
     destino = pasta_ent / "pares_janela.csv"
     pares.to_csv(destino, index=False)
     gravados.append(destino)
+
+    gravados.extend(analisar_janelas(pares, pasta_ent / "analise_janelas"))
 
     leia = pasta_saida / "leia_me.txt"
     texto = [

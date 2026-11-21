@@ -278,3 +278,118 @@ def plotar_entre_dias(pontos: list[dict], caminho: Path, titulo: str) -> Path:
     eixo_taxa.set_title("Taxa de perda por dia (IC95%)")
     figura.suptitle(titulo)
     return _salvar(figura, caminho)
+
+
+# ---------------------------------------------------------------------------
+# Análise intra-filmagem (janelas)
+# ---------------------------------------------------------------------------
+
+_COR_LIQUIDO = {"agua": "C0", "alcool 70%": "C1", "alcool 99%": "C2"}
+_ESTILO_DIA = {0: "-", 1: "--", 2: ":"}
+
+
+def plotar_intra_tau_lr(df: pd.DataFrame, caminho: Path) -> Path:
+    """τ × L·r por janela, uma trajetória por filmagem, em log–log. Linha −1 como referência."""
+    if len(df) < 3:
+        raise DadosInsuficientes("menos de 3 janelas para a análise intra-filmagem")
+    figura = _nova_figura(6.8, 5.2)
+    eixo = figura.add_subplot(1, 1, 1)
+    for ident, g in df.groupby("id"):
+        g = g.sort_values("L_r_W")
+        cor = _COR_LIQUIDO.get(g["liquido"].iloc[0], "C3")
+        eixo.plot(g["L_r_W"], g["tau_media_s"], "o-", color=cor, linewidth=0.9, markersize=4, alpha=0.85)
+    for liq, cor in _COR_LIQUIDO.items():
+        if (df["liquido"] == liq).any():
+            eixo.plot([], [], "o-", color=cor, label=liq)
+    xs = df["L_r_W"].to_numpy(float)
+    ys = df["tau_media_s"].to_numpy(float)
+    k = float(np.exp(np.mean(np.log(ys * xs))))
+    grade = np.geomspace(xs.min() * 0.9, xs.max() * 1.1, 50)
+    eixo.plot(grade, k / grade, "--", color="0.4", linewidth=1.0, label="inclinação −1 (previsão do modelo)")
+    eixo.set_xscale("log")
+    eixo.set_yscale("log")
+    for escala in (eixo.xaxis, eixo.yaxis):
+        formatador = ScalarFormatter()
+        formatador.set_scientific(False)
+        escala.set_major_formatter(formatador)
+        escala.set_minor_formatter(ScalarFormatter())
+    eixo.set_title("Dentro de cada filmagem: período × L·r por janela")
+    eixo.set_xlabel("L·r (W)")
+    eixo.set_ylabel("período médio τ por janela (s)")
+    eixo.legend(loc="best", fontsize="small")
+    return _salvar(figura, caminho)
+
+
+def plotar_trajetorias(df: pd.DataFrame, caminho: Path) -> Path:
+    """Período e taxa de perda por janela de cada filmagem (cor = líquido, traço = dia)."""
+    if len(df) < 2:
+        raise DadosInsuficientes("menos de 2 janelas para desenhar trajetórias")
+    dias = sorted(df["dia"].unique())
+    figura = Figure(figsize=(10.0, 4.6), constrained_layout=True)
+    FigureCanvasAgg(figura)
+    eixo_tau = figura.add_subplot(1, 2, 1)
+    eixo_taxa = figura.add_subplot(1, 2, 2)
+    for ident, g in df.groupby("id"):
+        g = g.sort_values("janela")
+        cor = _COR_LIQUIDO.get(g["liquido"].iloc[0], "C3")
+        estilo = _ESTILO_DIA.get(dias.index(g["dia"].iloc[0]), "-")
+        eixo_tau.plot(g["janela"], g["tau_media_s"], marker="o", linestyle=estilo, color=cor, markersize=4)
+        eixo_taxa.plot(g["janela"], g["taxa_g_min"], marker="o", linestyle=estilo, color=cor, markersize=4)
+    for eixo, ylabel, titulo in (
+        (eixo_tau, "período médio τ (s)", "Período por janela"),
+        (eixo_taxa, "taxa de perda (g/min)", "Taxa de perda por janela"),
+    ):
+        eixo.set_xlabel("janela (índice)")
+        eixo.set_ylabel(ylabel)
+        eixo.set_title(titulo)
+        eixo.set_xticks(sorted(df["janela"].unique()))
+    for liq, cor in _COR_LIQUIDO.items():
+        if (df["liquido"] == liq).any():
+            eixo_tau.plot([], [], color=cor, label=liq)
+    for i, dia in enumerate(dias):
+        eixo_tau.plot([], [], color="0.3", linestyle=_ESTILO_DIA.get(i, "-"), label=f"dia {dia}")
+    eixo_tau.legend(loc="best", fontsize="small")
+    figura.suptitle("Trajetórias por janela de cada filmagem (cor = líquido; traço = dia)")
+    return _salvar(figura, caminho)
+
+
+def plotar_razoes_intra(razoes: pd.DataFrame, caminho: Path) -> Path:
+    """Razão τ(janela 3)/τ(janela 1): observada e prevista por L·r, por filmagem."""
+    if len(razoes) == 0:
+        raise DadosInsuficientes("nenhuma filmagem com duas janelas para comparar razões")
+    figura = _nova_figura(8.5, 4.6)
+    eixo = figura.add_subplot(1, 1, 1)
+    xs = np.arange(len(razoes))
+    largura = 0.38
+    eixo.bar(xs - largura / 2, razoes["razao_tau_prevista_j3_j1"], largura, color="0.7", label="prevista por L·r")
+    eixo.bar(xs + largura / 2, razoes["razao_tau_observada_j3_j1"], largura, color="C3", label="observada")
+    eixo.axhline(1.0, color="0.3", linewidth=0.8)
+    eixo.set_xticks(xs)
+    eixo.set_xticklabels(razoes["id"], rotation=45, ha="right", fontsize="small")
+    eixo.set_ylabel("τ(janela 3) / τ(janela 1)")
+    eixo.set_title("Variação do período dentro de cada filmagem: observada × prevista")
+    eixo.legend(loc="best", fontsize="small")
+    return _salvar(figura, caminho)
+
+
+def plotar_constancia_K(kdf: pd.DataFrame, caminho: Path) -> Path:
+    """K = τ·(L·r) por janela: linhas constantes dentro de cada filmagem; níveis diferentes entre filmagens."""
+    if len(kdf) < 2:
+        raise DadosInsuficientes("menos de 2 pontos para comparar K")
+    figura = _nova_figura(8.0, 4.8)
+    eixo = figura.add_subplot(1, 1, 1)
+    ids = sorted(kdf["id"].unique(), key=lambda i: (kdf[kdf["id"] == i]["liquido"].iloc[0], i))
+    for i, ident in enumerate(ids):
+        g = kdf[kdf["id"] == ident].sort_values("janela")
+        cor = _COR_LIQUIDO.get(g["liquido"].iloc[0], "C3")
+        eixo.plot(np.full(len(g), i) + (g["janela"].to_numpy(float) - 2) * 0.12, g["K"], "o-",
+                  color=cor, markersize=4, linewidth=0.8)
+    eixo.set_xticks(range(len(ids)))
+    eixo.set_xticklabels(ids, rotation=45, ha="right", fontsize="small")
+    for liq, cor in _COR_LIQUIDO.items():
+        if (kdf["liquido"] == liq).any():
+            eixo.plot([], [], "o-", color=cor, label=liq)
+    eixo.set_ylabel("K = τ·(L·r) (s·W)")
+    eixo.set_title("Constância de K dentro de cada filmagem (janelas 1, 2 e 3 em sequência)")
+    eixo.legend(loc="best", fontsize="small")
+    return _salvar(figura, caminho)

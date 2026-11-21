@@ -4,6 +4,16 @@
 
 Construir um pipeline reprodutível que processe cada filmagem do pássaro bebedor independentemente, estime períodos de mergulho e taxa de variação da massa, gere tabelas, gráficos e resumos e permita comparar resultados entre ensaios em etapa própria. O software produz estimativas e diagnósticos; não decide se a hipótese física é verdadeira.
 
+## 1A. Modelo e hipóteses (relatório parcial, mantidos sem alteração)
+
+O modelo e as hipóteses são os do relatório parcial. Não são alterados pela análise final.
+
+- Modelo: $C\,\Delta T = -L_e\,\Delta m_e$ e $\tau = C|\Delta T|/(L_e|dm_e/dt|)$; logo $\tau \propto 1/(L_e\,|dm_e/dt|)$, com $C$ e $\Delta T$ dependentes só do pássaro.
+- **H1:** a ordem dos períodos obedece à relação $\tau \propto 1/(L_e\,|dm_e/dt|)$.
+- **H2:** $\tau(\text{álcool }99\%) < \tau(\text{álcool }70\%) < \tau(\text{água})$.
+
+As análises de constância de $K = C|\Delta T| = \tau\,L\,r$, de efeito da taxa dentro do mesmo pássaro (efeitos fixos) e de razões intra-filmagem são **resultados de discussão** que explicam por que H1 e H2 não se confirmaram. Não são novas hipóteses. Ver `CURRENT_STATE.md`.
+
 ## 2. Escopo e localização
 
 - A implementação final reside em `final/`. Não mover os módulos para a raiz do repositório sem autorização.
@@ -206,7 +216,9 @@ Não aplicar filtros, remoção de outliers ou suavização como padrão. Métod
 - **Comparação principal dia a dia:** em cada dia, os três líquidos (um pássaro cada) são comparados entre si, com as condições do próprio dia. Isso isola diferenças de líquido das variações de ambiente. A variação entre dias é reportada à parte, para o efeito do ambiente.
 - **Corrida piloto** (figuras 3–6 do relatório parcial, 25,4 °C e 80 %) fica **excluída**; a análise usa as nove filmagens finais.
 - **Mergulhos:** a anotação manual não é alterada por esta etapa. O critério formal de mergulho está adiado.
-- **Hipóteses:** as ordenações previstas (H2 e a relação τ ∝ 1/(L·r)) são registradas como comparações **descritivas** (n = 3 por dia); a inclinação log–log com três pontos é descritiva, sem inferência. Nenhuma hipótese é declarada validada ou refutada por esta análise.
+- **Hipóteses:** H1 e H2 (seção 1A) são testadas dia a dia como comparações **descritivas** (n = 3 por dia); a inclinação log–log com três pontos é descritiva, sem inferência. Nenhuma hipótese é declarada validada ou refutada pelo software.
+- **Análises de discussão (registradas no código):** (a) efeitos fixos de filmagem da inclinação de log τ contra log(L·r), dentro e entre filmagens (`analise_janelas/efeitos_fixos.csv`); (b) razões τ₃/τ₁ observadas e previstas dentro de cada filmagem (`razoes_intra.csv`); (c) constância de $K = \tau\,(L\,r)$ dentro e entre filmagens (`constancia_K*.csv`); (d) precisão relativa dos IC95% das taxas e dos períodos por janela (`precisao_janelas.csv`); (e) razão água/álcool 99% por dia, observada e prevista por L·r e só pela taxa (`razao_agua_99.csv`).
+- **Metadados de filmagem:** `final/metadados_filmagens.csv` registra horário de início (do nome do vídeo) e estado da caixa; um teste confere os horários contra os arquivos `.trk`, que são lidos só para essa conferência.
 
 ## 7. Saídas
 
@@ -235,7 +247,9 @@ Implementadas em `final/pipeline.py`, `final/graficos.py` e `final/relatorio.py`
 - `por_dia/<dia>/hipoteses_dia.csv`: ordenações observadas e previstas, com notas descritivas.
 - `por_dia/<dia>/grafico_massa.png`, `grafico_periodos.png`, `grafico_tau_vs_lr.png`, `grafico_taxas_janelas.png`.
 - `entre_dias/variacao_por_liquido.csv` (inclui T e UR de cada filmagem) e `grafico_entre_dias.png`.
-- `entre_dias/pares_janela.csv`: pares período–L·r por janela, todas as filmagens.
+- `entre_dias/pares_janela.csv`: pares período–L·r por janela, todas as filmagens (inclui IC95% da taxa e de L·r).
+- `entre_dias/razao_agua_99.csv`: razão água/álcool 99% por dia (observada, prevista por L·r, prevista só pela taxa).
+- `entre_dias/analise_janelas/`: `efeitos_fixos.csv`, `razoes_intra.csv`, `constancia_K.csv`, `constancia_K_resumo.csv`, `precisao_janelas.csv`, e as figuras `grafico_intra_tau_lr.png`, `grafico_trajetorias.png`, `grafico_razoes_intra.png`, `grafico_constancia_K.png`.
 - `leia_me.txt`: o que foi gerado e o que foi omitido, com motivo.
 
 Os diagnósticos por janela ficam nas tabelas `massa_por_janela.csv` e `periodo_por_janela.csv`; não há figura específica para eles.
@@ -271,7 +285,8 @@ Assinaturas e responsabilidades (todas implementadas e testadas até a Prioridad
 | `pipeline.py` | `processar_filmagem(filmagem, duracao_janela_s, pasta_saida)` | implementada (Prioridade 3); `pasta_saida` é a pasta da própria filmagem |
 | `graficos.py` | `plotar_angulo_mergulhos`, `plotar_massa_ajuste`, `plotar_periodo_tempo`; comparação: `plotar_comparacao_massa`, `plotar_comparacao_periodos`, `plotar_tau_vs_lr`, `plotar_taxas_janelas`, `plotar_entre_dias`; exceção `DadosInsuficientes(motivo)` | implementada; figuras sem dados suficientes levantam `DadosInsuficientes`; formatação numérica fixa |
 | `constantes.py` | `propriedades_liquido`, `l_mistura_kj_kg`, `l_puro_kj_kg`, `pressao_vapor_agua_kpa`, `pressao_vapor_antoine_kpa`, `t_critico_95`, `l_r_watts` | implementada (etapa 4); justificativa: propriedades físicas com fonte, separadas dos cálculos de ajuste |
-| `comparacao.py` | `gerar_comparacao(processadas, pasta_saida)` | implementada (etapa 4); justificativa: comparação entre filmagens não pertence a nenhuma filmagem isolada |
+| `comparacao.py` | `gerar_comparacao(processadas, pasta_saida)`, `analisar_janelas(pares, pasta_saida)` | implementada (etapa 4 e 5); justificativa: comparação entre filmagens não pertence a nenhuma filmagem isolada |
+| `tabelas_tex.py` | `exportar(resultados, metadados, saida)`; CLI `python -m final.tabelas_tex` | implementada (etapa 5); justificativa: gera as tabelas do relatório a partir dos resultados, sem recálculo, para que os números do texto venham do código |
 | `relatorio.py` | `gravar_tabelas(pasta_saida, tabelas, origem)`, `montar_resumo_texto(info)`, `gravar_resumo_texto(pasta_saida, texto, origem)` | implementada (Prioridade 3); `origem` bloqueia escrita dentro dos dados |
 | `analisar.py` | `main`, `descobrir_filmagens`, `carregar_filmagem`, `validar_lote`, `Problema`, `ErroFilmagem` | implementadas e testadas (Prioridades 1 e 3) |
 
