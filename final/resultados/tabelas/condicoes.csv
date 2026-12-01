@@ -1,0 +1,10 @@
+filmagem,liquido,dia,temperatura_c,umidade_pct,caixa
+agua_dia1,água,2026-10-19,23.4,53.0,aberta
+alcool70_dia1,etanol 70 %,2026-10-19,23.0,60.0,aberta
+alcool99_dia1,isopropanol 99 %,2026-10-19,23.0,60.0,aberta
+agua_dia2,água,2026-10-26,23.9,64.0,aberta
+alcool70_dia2,etanol 70 %,2026-10-26,23.9,64.0,aberta
+alcool99_dia2,isopropanol 99 %,2026-10-26,23.9,64.0,aberta
+agua_dia3,água,2026-11-09,23.9,60.0,aberta
+alcool70_dia3,etanol 70 %,2026-11-09,23.9,61.0,aberta
+alcool99_dia3,isopropanol 99 %,2026-11-09,23.9,61.0,aberta

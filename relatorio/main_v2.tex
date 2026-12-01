@@ -1,0 +1,236 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazilian]{babel}
+\usepackage{times}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf,justification=centering}
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0.3em}
+
+\title{\textbf{Período do ciclo de mergulho do passarinho bebedor e sua relação com a taxa de evaporação de diferentes líquidos}}
+\author{Eduardo Henrique Estevam Cirilo (RA 257201) \and Luiz Fernando Lima Leite (RA 248405) \and Natália Vieira da Silva (RA 238211)}
+\date{}
+
+\begin{document}
+\maketitle
+
+%% ================================================================
+\section{Introdução}
+
+O passarinho bebedor oscila periodicamente sem fonte de energia aparente. O problema é descobrir como o período $\tau$ do ciclo depende do líquido que umedece o feltro da cabeça. São conhecidos o calor latente $L$, a massa molar $M$ e a pressão de vapor $P_v$ dos líquidos. São desconhecidos o período $\tau$ e a taxa de evaporação $r = |dm/dt|$ de cada um.
+
+O conceito envolvido é a evaporação como fonte de resfriamento. Cada grama que evapora retira do feltro a energia $L$. A evaporação resfria a cabeça, o vapor interno condensa, e o líquido interno sobe até o pássaro tombar. Quanto mais energia sai por segundo, mais rápido o ciclo se repete.
+
+Dessa física decorre a hipótese H1: se cada ciclo exige sempre a mesma energia para tombar, o período é inversamente proporcional a $L\cdot r$. Como a taxa não é conhecida antes do experimento, estimamos sua dependência com $M$ e $P_v$, o que dá a hipótese H2: $\tau(\text{isopropanol}\ 99\,\%) < \tau(\text{etanol}\ 70\,\%) < \tau(\text{água})$. Para testá-las, filmamos um pássaro por líquido em três dias, contamos os mergulhos e ajustamos a curva de massa.
+
+%% ================================================================
+\section{Modelo teórico}
+
+O resfriamento da cabeça é descrito por
+\begin{equation}
+C\,\Delta T = -L\,\Delta m \qquad (\Delta T<0),
+\label{eq:resfriamento}
+\end{equation}
+em que $\Delta m$ é a massa evaporada em um ciclo e $C$ é a capacidade térmica da cabeça. A queda de temperatura reduz a pressão do vapor de diclorometano no tubo, o que empurra o líquido interno e faz o pássaro tombar. Chamando $K \equiv C|\Delta T|$ a energia que o ciclo exige, a Eq.~\eqref{eq:resfriamento} dá $\Delta m = K/L$. Como o ciclo dura o tempo para evaporar $\Delta m$ à taxa $r$,
+\begin{equation}
+\tau = \frac{\Delta m}{r} = \frac{K}{L\cdot r}.
+\label{eq:periodo}
+\end{equation}
+Daí vem H1, $\tau \propto 1/(L\cdot r)$. Essa previsão supõe que $K$ é o mesmo para os líquidos comparados, pois $C$ e $\Delta T$ dependem do pássaro. Para a água, a taxa também depende da umidade relativa $H$ pela lei de Fick,
+\begin{equation}
+r = \kappa\,(100-H)^{\beta},
+\label{eq:fick}
+\end{equation}
+com $\kappa$ e $\beta$ constantes não medidas.
+
+A taxa de evaporação depende de quanto vapor há junto à superfície do feltro, medido por $P_v$, e de quanta massa cada molécula carrega, dada por $M$. Supôs-se, portanto, $r \propto M\,P_v$, e assim $\tau \propto 1/(M\,P_v\,L)$. O produto $M\,P_v\,L$ define uma ordem entre os líquidos, mas ignora a difusão do vapor e a convecção, por isso não é uma estimativa precisa do valor da taxa nem do período. A Tabela~\ref{tab:parcial} mostra os valores usados.
+
+\input{tabelas/t_parcial.tex}
+\captionof{table}{Valores para a estimativa da ordem dos líquidos, como no relatório parcial. Água, isopropanol e etanol puro: Tabela 1 do parcial. Mistura: soma de $x_i M_i P_i L_i$ com $x_{\text{etanol}} = 0{,}48$.}
+\label{tab:parcial}
+
+A mistura etanol 70\,\% (em massa) foi tratada como ideal (lei de Raoult), com fração molar de etanol 0,48, que corresponde a 70\,\% em massa. O índice da mistura, $\sum_i x_i M_i P_{v,i} L_i \approx 2{,}3\times10^{5}$, fica entre o da água e o do isopropanol. Essa é a estimativa mais frágil do modelo, e a sua composição de referência é a do líquido inicial.
+
+%% ================================================================
+\section{Metodologia experimental}
+
+\begin{figure}[H]
+\centering
+\fbox{\parbox{0.8\linewidth}{\centering\vspace{2.2cm}[Ilustração do aparato: inserir o desenho do relatório parcial.]\vspace{2.2cm}}}
+\caption{Aparato: passarinho bebedor sobre a balança digital, com câmera lateral, termo-higrômetro e béquer de 200\,mL.}
+\label{fig:aparato}
+\end{figure}
+
+Usamos três pássaros, um para cada líquido. Essa escolha permitiu executar os três líquidos no mesmo dia, sem esperar que um pássaro secasse, mas introduziu uma nova variável: cada líquido ficou associado a um pássaro. Os mesmos pássaros foram usados nos três dias, 19/10/2026, 26/10/2026 e 09/11/2026, com um ensaio por pássaro em cada dia. Em cada ensaio, o béquer recebeu 200\,mL do líquido e a cabeça do pássaro foi mergulhada até o fundo por 30\,s. Depois, o pássaro foi colocado sobre a balança digital (resolução de 0,0001\,g), com a caixa da balança aberta, e filmado lateralmente a 30 quadros por segundo por cerca de 10 minutos. Um termo-higrômetro, colocado fora da caixa, registrou temperatura e umidade de cada ensaio. O pássaro seco e o feltro não foram pesados antes ou depois da imersão.
+
+A massa foi lida no vídeo a cada 20\,s, intervalo adotado para cumprir o prazo do projeto com um número de pontos de massa suficiente para a taxa: cerca de 30 leituras por ensaio. Os mergulhos foram identificados pela combinação da inspeção das filmagens com o gráfico de ângulo do Tracker, pelo critério de mínimo seguido de rebote. Duas pessoas anotaram os mergulhos, e a anotação foi revisada depois. A Fig.~\ref{fig:mergulhos} mostra o critério em um dos ensaios. Todos os mergulhos anotados foram usados.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figuras/mergulhos_alcool99_dia1.png}
+\caption{Ângulo do pássaro (isopropanol 99\,\%, 19/10/2026), com os mínimos anotados como mergulhos.}
+\label{fig:mergulhos}
+\end{figure}
+
+O período é a diferença entre mergulhos consecutivos. A curva de massa foi ajustada por uma parábola, $m(t) = c_0 + c_1 t + c_2 t^2$. A reta, que é o ajuste linear mais simples, deixa um padrão sistemático nos resíduos nos álcoois, e a parábola é a forma mais simples que o elimina. A taxa de evaporação foi obtida da parábola de duas formas: a taxa média do ensaio, pela secante entre o início e o fim das leituras, e a taxa instantânea em cada instante. O calor latente é o do NIST a 298,15\,K: 2442\,kJ/kg para a água e 749\,kJ/kg para o isopropanol. Para a mistura, ponderamos o calor latente pela composição do líquido, 70\,\% em massa de etanol: $L = 0{,}70\cdot918 + 0{,}30\cdot2442 \approx 1375$\,kJ/kg. Essa premissa é a mesma composição que a heurística do parcial usa. Sua incerteza de 0,4\,\% vem dos calores latentes puros, e a composição do vapor no início do ensaio, 1142\,kJ/kg, é apresentada como sensibilidade.
+
+Calculamos $L\cdot r$ com a taxa média e $K = \tau\,L\cdot r$. Para cada ciclo, calculamos também a taxa instantânea no seu instante médio e o produto correspondente, o que permite comparar o período com a taxa ao longo do ensaio.
+
+%% ================================================================
+\section{Resultados experimentais}
+
+A Tabela~\ref{tab:condicoes} apresenta as condições de cada ensaio.
+
+\input{tabelas/t_condicoes.tex}
+\captionof{table}{Condições de cada ensaio: data, temperatura e umidade do termo-higrômetro, e estado da caixa da balança.}
+\label{tab:condicoes}
+
+A Fig.~\ref{fig:massa} mostra a curva de massa ajustada, e a Fig.~\ref{fig:periodo} mostra o período de cada ciclo ao longo do ensaio. Em todos os nove ensaios, o período aumenta do início para o fim: a razão entre o terço final e o terço inicial vai de 1,2 a 1,6 na água e de 1,8 a 2,4 nos álcoois. O modelo não explica esse aumento, e a análise que fazemos não o atribui a uma causa.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figuras/massa_unida.png}
+\caption{Massa em função do tempo, um painel por dia, com a parábola ajustada a cada líquido. A taxa média de cada líquido está no título do painel.}
+\label{fig:massa}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figuras/periodo_unida.png}
+\caption{Período de cada ciclo ao longo do ensaio, um painel por dia.}
+\label{fig:periodo}
+\end{figure}
+
+A Tabela~\ref{tab:filmagens} resume os períodos, as taxas médias e o produto $L\cdot r$ de cada ensaio, com as suas incertezas padrão. A Tabela~\ref{tab:taxa} mostra como a taxa muda ao longo de cada ensaio, e a Fig.~\ref{fig:taxa} a mostra com a sua incerteza.
+
+\input{tabelas/t_filmagens.tex}
+\captionof{table}{Período médio, taxa média e $L\cdot r$ por ensaio, com incerteza padrão. Para a mistura, o valor usa 1375\,kJ/kg, com incerteza de 0,4\,\%, e a incerteza da composição do vapor não está incluída.}
+\label{tab:filmagens}
+
+\input{tabelas/t_taxa_curva.tex}
+\captionof{table}{Taxa média, taxa no início e taxa no fim de cada ensaio, em g/min. Início e fim são os instantes da primeira e da última leitura.}
+\label{tab:taxa}
+
+A taxa do início do ensaio foi de 1,05 a 1,31 vez a média na água e de 1,40 a 1,62 vez nos álcoois. A do fim foi de 0,69 a 0,95 vez na água e de 0,38 a 0,61 vez nos álcoois.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figuras/taxa_curva_unida.png}
+\caption{Taxa instantânea de evaporação ao longo de cada ensaio, com incerteza (faixa sombreada), um painel por dia.}
+\label{fig:taxa}
+\end{figure}
+
+A Tabela~\ref{tab:ordem} compara a ordem observada dos períodos com a ordem prevista por H1, que usa o produto $L\cdot r$, e por H2, que usa o índice do plano. Em 19/10, a diferença entre o período do isopropanol e o do etanol é menor que a incerteza de cada um (Tabela~\ref{tab:filmagens}). Por isso, a concordância de H2 nesse dia não é resolvida pelos dados. H2 é observada de forma clara apenas em 09/11.
+
+\input{tabelas/t_hipoteses_ordem.tex}
+\captionof{table}{Ordem observada dos períodos e concordância com H1 (ordem pelo $L\cdot r$) e com H2 (ordem pelo índice do plano). Em 19/10, a concordância de H2 não é resolvida (ver texto).}
+\label{tab:ordem}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figuras/relacao_unida.png}
+\caption{Período médio em função de $L\cdot r$, em escala log--log, com incertezas padrão. A linha tracejada é a previsão $\tau \propto 1/(L\cdot r)$.}
+\label{fig:relacao}
+\end{figure}
+
+A Tabela~\ref{tab:inclinacao} mostra a relação entre período e taxa dentro de cada ensaio, usando a taxa instantânea de cada ciclo: a inclinação de $\log\tau$ contra $\log(L\cdot r)$, com o intervalo de 95\,\%, e a variação do produto ao longo do ensaio.
+
+\input{tabelas/t_inclinacao_ciclos.tex}
+\captionof{table}{Inclinação de $\log\tau$ contra $\log(L\cdot r)$ por ensaio, com a taxa instantânea de cada ciclo. A variação de $L\cdot r$ é a diferença relativa entre o maior e o menor valor do ensaio.}
+\label{tab:inclinacao}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figuras/ciclos_unida.png}
+\caption{Período de cada ciclo em função de $L\cdot r$ no instante do ciclo, em escala log--log, por líquido.}
+\label{fig:ciclos}
+\end{figure}
+
+%% ================================================================
+\section{Discussões}
+
+A hipótese H2 é observada em 09/11, e não em 26/10, quando o etanol 70\,\% tem período maior que a água. Em 19/10, a ordem prevista coincide com a observada, mas a diferença entre isopropanol e etanol está dentro da incerteza, de modo que essa coincidência não é evidência. A hipótese H1 não coincide com a observação em nenhum dos três dias. O resultado não depende da ponderação escolhida para a mistura: com o calor latente do vapor inicial, 1142\,kJ/kg, o etanol também seria previsto mais rápido que o isopropanol em 19/10, e a ordem prevista continua falhando nos três dias.
+
+A falha de H1 vem da suposição de que $K$ é o mesmo para os líquidos comparados. A Tabela~\ref{tab:K} mostra que não é: $K$ vai de 6,4 a 8,7\,J na água, de 11,0 a 15,0\,J no etanol 70\,\% e de 6,8 a 7,4\,J no isopropanol. Dentro de cada ensaio, o coeficiente de variação de $K$ por ciclo vai de 0,07 a 0,25 nos álcoois, e de 0,16 a 0,20 na água.
+
+\input{tabelas/t_K.tex}
+\captionof{table}{$K = \tau\,L\cdot r$ por ensaio, com incerteza padrão, e coeficiente de variação de $K$ entre os ciclos do ensaio. Para a mistura, a incerteza é a propagada de $L$ (0,4\,\%).}
+\label{tab:K}
+
+Dentro dos ensaios de álcool, a relação do modelo é compatível com os dados. Nos seis ensaios, a inclinação por ciclo tem intervalo de confiança que contém $-1$, e o produto $L\cdot r$ varia entre 117\,\% e 226\,\% ao longo de cada ensaio. Esse resultado não separa duas explicações: a taxa controla o período, ou os dois variam juntos com o tempo por algum processo comum, como a secagem do feltro. Além disso, os intervalos de confiança assumem ciclos independentes, e os ciclos de um ensaio não são independentes. Por isso o resultado é compatível com o modelo, mas não o confirma. Na água, a variação de $L\cdot r$ é de 79\,\% no dia 19/10, e a inclinação observada, $-0{,}45$, é diferente de $-1$. Nos dias 26/10 e 09/11, a variação é de apenas 9 a 10\,\%: a taxa quase não muda, e as inclinações, muito negativas, não têm significado físico.
+
+Há quatro fontes de variação de $K$ entre pássaros e dias. A primeira é a própria identidade do pássaro: os pássaros não são idênticos, e o estado do feltro e do tubo muda de um dia para o outro. A segunda é a quantidade de líquido absorvida pelo feltro, que não foi medida: a imersão foi padronizada em tempo e modo de execução, mas a carga real de líquido não foi pesada. Ela define a área molhada e, portanto, a taxa. A terceira é a umidade: no dia 19/10, a água foi medida a 53\,\% e os álcoois a 60\,\%. Isso mistura a diferença de líquido com a diferença de ambiente e desvia do critério de condições semelhantes do plano. A quarta é o movimento do pássaro sobre a balança, que perturba as leituras. Os desvios da curva em relação às leituras são de 0,0035 a 0,0090\,g, e a massa perdida em um ciclo é de 0,0026 a 0,0109\,g. O ruído das leituras é, portanto, do mesmo tamanho que a perda de um ciclo, e a massa de cada ciclo não pode ser medida diretamente. Por isso, a taxa só é confiável como média do ensaio.
+
+A estimativa do calor latente da mistura é a parte mais frágil dos números. Ponderamos pela composição do líquido, o que mantém a coerência com a heurística de H2, mas a energia efetivamente retirada por grama evaporada depende da composição do vapor. O vapor é mais rico em etanol no início (1142\,kJ/kg) e tende a ficar mais rico em água depois, de modo que o calor latente efetivo sobe ao longo do ensaio. A ponderação é, portanto, uma premissa, e a sua consequência está explicitada: a falha de H1 não depende dela. O etanol 70\,\% também é o líquido cujo período varia mais entre dias, de 17,0 a 25,9\,s, e a sua posição na ordem de H2 é a menos confiável.
+
+A heurística de H2 também tem uma fragilidade de teoria. Pela teoria cinética, a evaporação de uma superfície livre tem fluxo de massa proporcional a $P_v\sqrt{M}$, e não a $M\,P_v$. Com essa escala, o índice do isopropanol e o da água ficam praticamente iguais, e H2 deixaria de ser prevista. A escolha $M\,P_v$ do plano não tem base física suficiente, e os dados não permitem decidir entre as escalas.
+
+Quanto à curva de massa, reta e parábola dão a mesma taxa média, porque os tempos são igualmente espaçados. A parábola muda a taxa instantânea e a sua incerteza, e é ela que permite ver a taxa cair ao longo do ensaio.
+
+Esses resultados mostram que o experimento não sustenta H1 nem H2 como enunciadas. O que se obtém é uma relação compatível com o modelo dentro de cada ensaio de álcool, e uma falha clara de H1 entre líquidos, que se deve principalmente à variação de $K$. Para testar H1 entre líquidos, seria preciso medir a carga de líquido do feltro antes e depois de cada imersão, e comparar líquidos em pássaros diferentes com $K$ conhecido para cada um, ou trocar o líquido de um mesmo pássaro entre ensaios. Também seria preciso medir a composição da mistura ao longo do ensaio, e registrar a leitura de massa com frequência suficiente para observar cada ciclo.
+
+%% ================================================================
+\section{Conclusões}
+
+O experimento mediu o período e a taxa de evaporação de água, etanol 70\,\% e isopropanol 99\,\%, em três dias, com um pássaro por líquido. A hipótese H1 não foi sustentada na comparação entre líquidos, porque a suposição de que $K$ é constante não se verifica: $K$ varia entre pássaros e dias, além da incerteza de medida. A hipótese H2 foi observada em apenas um dos três dias de forma clara, e em outro a ordem não é resolvida pelos dados. As causas principais são a quantidade de líquido absorvida pelo feltro, que não foi medida, a diferença de umidade entre líquidos no dia 19/10, o movimento do pássaro sobre a balança, que impede medir a massa de cada ciclo, e a estimativa frágil do calor latente da mistura etanol–água. Dentro de cada ensaio de álcool, o período acompanha a taxa com inclinação compatível com $-1$, o que é consistente com a forma do modelo, mas não a confirma.
+
+%% ================================================================
+\section*{Referências}
+\begin{enumerate}[label={[\arabic*]}, leftmargin=*, itemsep=0pt]
+\item P. J. Linstrom e W. G. Mallard (eds.), \emph{NIST Chemistry WebBook}, NIST Standard Reference Database 69. Disponível em: https://webbook.nist.gov.
+\item M. W. Chase Jr., \emph{NIST-JANAF Thermochemical Tables}, 4. ed., J. Phys. Chem. Ref. Data, Monografia 9 (1998). Disponível em: https://janaf.nist.gov.
+\item D. Brown, \emph{Tracker: Video Analysis and Modeling Tool}. Disponível em: https://physlets.org/tracker/.
+\end{enumerate}
+
+%% ================================================================
+\appendix
+\section*{Apêndice: incertezas}
+\addcontentsline{toc}{section}{Apêndice: incertezas}
+
+\textbf{Orçamento de incertezas.} A Tabela~\ref{tab:orcamento} lista as fontes de incerteza, com a faixa observada nos nove ensaios. Separamos as fontes estatísticas, que entram nas incertezas das tabelas, das sistemáticas, que não entram.
+
+\input{tabelas/t_orcamento.tex}
+\captionof{table}{Fontes de incerteza e faixa observada nos nove ensaios.}
+\label{tab:orcamento}
+
+\textbf{Reta de comparação (método dos mínimos quadrados).} Para $N$ leituras $(t_i, m_i)$, com $m = a + b\,t$, define-se $\Delta = N\sum t_i^2 - \left(\sum t_i\right)^2$. A inclinação é $b = \left(N\sum t_i m_i - \sum t_i\sum m_i\right)/\Delta$, e a taxa é $r = -b$. Com $u = \sqrt{\sum_i \left(m_i - a - b\,t_i\right)^2/(N-2)}$, as incertezas dos coeficientes são
+\begin{equation}
+u_a = u\sqrt{\frac{\sum_i t_i^2}{\Delta}}, \qquad u_b = u\sqrt{\frac{N}{\Delta}}.
+\label{eq:mmq}
+\end{equation}
+Essa incerteza supõe resíduos independentes. Nos álcoois, os resíduos da reta são correlacionados, por causa da curvatura, e por isso $u_b$ é otimista. A reta é usada apenas como comparação.
+
+\textbf{Ajuste da curva de massa.} Para $N$ leituras $(t_i, m_i)$, a parábola $m = c_0 + c_1 t + c_2 t^2$ é ajustada pelo método dos mínimos quadrados. A incerteza comum das massas é estimada pelos próprios resíduos,
+\begin{equation}
+u = \sqrt{\frac{\sum_i r_i^2}{N-3}},
+\qquad
+\operatorname{cov}(\mathbf{c}) = u^2\,(X^{T}X)^{-1},
+\label{eq:cov}
+\end{equation}
+em que $X$ é a matriz com colunas $1$, $t_i$ e $t_i^2$, e $\mathbf{c} = (c_0, c_1, c_2)$. A taxa média do ensaio, pela secante entre $t_0$ e $t_1$, e a taxa instantânea em $t$ são
+\begin{equation}
+\bar r = -\left[c_1 + c_2\,(t_0 + t_1)\right], \qquad r(t) = -\left(c_1 + 2\,c_2\,t\right).
+\label{eq:taxas}
+\end{equation}
+A incerteza de cada taxa vem do gradiente de $r$ em relação a $(c_0, c_1, c_2)$ e da matriz de covariância. Com tempos igualmente espaçados, a taxa média coincide com a inclinação da reta de mínimos quadrados, e a diferença entre os métodos está na incerteza.
+
+\textbf{Propagação.} Para $L\cdot r$, a incerteza relativa combina a da taxa e a do calor latente em quadratura. Para $K = \tau\,L\cdot r$, combina-se também a incerteza relativa do período:
+\begin{equation}
+\left(\frac{u_{K}}{K}\right)^2 = \left(\frac{u_\tau}{\tau}\right)^2 + \left(\frac{u_{L\cdot r}}{L\cdot r}\right)^2.
+\label{eq:propagacao}
+\end{equation}
+Essas expressões são de primeira ordem. Para a mistura, a incerteza de $L$ é de 0,4\,\%, propagada dos calores latentes puros. A preparação da mistura não é medida: 1\,\% de etanol a mais em massa diminui $L$ em cerca de 1,1\,\%.
+
+\textbf{Grau da curva.} A parábola foi escolhida sobre a reta por remover o padrão sistemático dos resíduos nos álcoois. Um polinômio de terceiro grau dá uma taxa média entre $-2{,}2\,\%$ e $+6{,}2\,\%$ diferente da parábola, em função do ensaio. Essa faixa mede o erro de extração da taxa: quanto a taxa média depende da forma escolhida para a curva. Ela não testa o modelo físico. O erro do modelo físico aparece na variação de $K$, que a parábola não elimina. Com apenas três formas (reta, parábola e cúbica), a faixa é uma estimativa mínima do erro de forma.
+
+\textbf{Período e dependência entre ciclos.} A incerteza padrão da média dos períodos é $s/\sqrt{n}$, com $s$ o desvio-padrão amostral dos períodos. Essa expressão supõe que os ciclos são independentes. Os ciclos de um mesmo ensaio parecem depender uns dos outros, e por isso os intervalos de confiança da inclinação por ciclo (Tabela~\ref{tab:inclinacao}) e da média dos períodos são otimistas.
+
+\end{document}

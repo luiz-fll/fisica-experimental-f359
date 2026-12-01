@@ -401,77 +401,47 @@ def test_lote_continua_apos_falha_inesperada(tmp_path, monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-def test_cli_todas_validas_retorna_zero(tmp_path, capsys):
-    criar_filmagem(tmp_path / "dados", "a_ok")
-    criar_filmagem(tmp_path / "dados", "b_ok")
+def test_cli_todas_validas_gera_tabelas_e_figuras(tmp_path, capsys):
+    criar_filmagem(tmp_path / "dados", "agua_dia1")
+    criar_filmagem(tmp_path / "dados", "alcool99_dia1")
     codigo = main(["--diretorio", str(tmp_path / "dados"), "--saida", str(tmp_path / "res")])
-    saida = capsys.readouterr().out
     assert codigo == 0
-    assert "Processadas: 2. Com falha: 0." in saida
-    assert (tmp_path / "res" / "a_ok" / "resumo.txt").is_file()
-    assert (tmp_path / "res" / "b_ok" / "resumo.txt").is_file()
+    assert (tmp_path / "res" / "tabelas" / "filmagens.csv").is_file()
+    assert (tmp_path / "res" / "tabelas_tex" / "t_filmagens.tex").is_file()
+    assert (tmp_path / "res" / "figuras" / "massa_unida.png").is_file()
+    assert (tmp_path / "res" / "figuras" / "relacao_unida.png").is_file()
 
 
 def test_cli_com_filmagem_invalida_retorna_um_e_identifica_arquivo(tmp_path, capsys):
-    criar_filmagem(tmp_path / "dados", "a_ok")
+    criar_filmagem(tmp_path / "dados", "agua_dia1")
     criar_filmagem(tmp_path / "dados", "b_ruim", {"massa.csv": None})
     codigo = main(["--diretorio", str(tmp_path / "dados"), "--saida", str(tmp_path / "res")])
     saida = capsys.readouterr().out
     assert codigo == 1
     assert "[b_ruim]" in saida and "massa.csv: arquivo ausente" in saida
-    assert "Processadas: 1. Com falha: 1." in saida
 
 
 def test_cli_diretorio_inexistente_retorna_dois(tmp_path, capsys):
-    codigo = main(["--diretorio", str(tmp_path / "nao_existe"), "--saida", str(tmp_path / "res")])
-    assert codigo == 2
-    assert "inexistente" in capsys.readouterr().err
+    assert main(["--diretorio", str(tmp_path / "nao_existe"), "--saida", str(tmp_path / "res")]) == 2
 
 
 def test_cli_saida_dentro_dos_dados_retorna_dois(tmp_path, capsys):
     dados = tmp_path / "dados"
-    criar_filmagem(dados, "a_ok")
-    codigo = main(["--diretorio", str(dados), "--saida", str(dados / "resultados")])
-    assert codigo == 2
-    assert "não pode estar dentro" in capsys.readouterr().err
+    criar_filmagem(dados, "agua_dia1")
+    assert main(["--diretorio", str(dados), "--saida", str(dados / "resultados")]) == 2
 
 
 def test_cli_sem_subpastas_retorna_dois(tmp_path, capsys):
     (tmp_path / "vazio").mkdir()
-    codigo = main(["--diretorio", str(tmp_path / "vazio"), "--saida", str(tmp_path / "res")])
-    assert codigo == 2
-    assert "nenhuma subpasta" in capsys.readouterr().err
+    assert main(["--diretorio", str(tmp_path / "vazio"), "--saida", str(tmp_path / "res")]) == 2
 
 
-@pytest.mark.parametrize("janela", ["0", "-5", "nan", "inf", "abc"])
-def test_cli_janela_invalida_e_erro_de_uso(tmp_path, janela, capsys):
-    criar_filmagem(tmp_path / "dados", "a_ok")
-    with pytest.raises(SystemExit) as info:
-        main(["--diretorio", str(tmp_path / "dados"), "--saida", str(tmp_path / "res"), "--janela", janela])
-    assert info.value.code == 2
-
-
-def test_cli_janela_valida_aparece_no_resumo(tmp_path, capsys):
-    criar_filmagem(tmp_path / "dados", "a_ok")
-    main(["--diretorio", str(tmp_path / "dados"), "--saida", str(tmp_path / "res"), "--janela", "150"])
-    assert "Janela: 150 s" in capsys.readouterr().out
-
-
-# ---------------------------------------------------------------------------
-# Processamento em lote pela CLI
-# ---------------------------------------------------------------------------
-
-
-def test_cli_grava_resultados_fora_dos_dados(tmp_path):
-    dados = tmp_path / "dados"
-    criar_filmagem(dados, "a_ok")
-    saida = tmp_path / "res"
-    assert main(["--diretorio", str(dados), "--saida", str(saida)]) == 0
-    esperados = {
-        "periodos.csv", "massa_ajuste.csv", "massa_residuos.csv",
-        "massa_por_janela.csv", "periodo_por_janela.csv", "resumo.csv", "resumo.txt",
-    }
-    assert esperados <= {p.name for p in (saida / "a_ok").iterdir()}
+def test_cli_copia_tabelas_e_figuras_para_o_relatorio(tmp_path):
+    criar_filmagem(tmp_path / "dados", "agua_dia1")
+    rel = tmp_path / "relatorio"
+    main(["--diretorio", str(tmp_path / "dados"), "--saida", str(tmp_path / "res"), "--relatorio", str(rel)])
+    assert (rel / "tabelas" / "t_filmagens.tex").is_file()
+    assert (rel / "figuras" / "massa_unida.png").is_file()
 
 
 def test_cli_falha_de_processamento_nao_interrompe_o_lote(tmp_path, monkeypatch, capsys):
@@ -479,23 +449,14 @@ def test_cli_falha_de_processamento_nao_interrompe_o_lote(tmp_path, monkeypatch,
     criar_filmagem(tmp_path / "dados", "b_ok")
     original = analisar.processar_filmagem
 
-    def falha_seletiva(filmagem, janela, saida):
+    def falha_seletiva(filmagem):
         if filmagem["id"] == "a_explode":
             raise RuntimeError("falha de cálculo simulada")
-        return original(filmagem, janela, saida)
+        return original(filmagem)
 
     monkeypatch.setattr(analisar, "processar_filmagem", falha_seletiva)
     codigo = main(["--diretorio", str(tmp_path / "dados"), "--saida", str(tmp_path / "res")])
     saida = capsys.readouterr().out
     assert codigo == 1
-    assert "Processadas: 1. Com falha: 1." in saida
     assert "falha de cálculo simulada" in saida
-    assert (tmp_path / "res" / "b_ok" / "resumo.txt").is_file()
-
-
-def test_liquido_desconhecido_e_erro_identificado(tmp_path):
-    pasta = criar_filmagem(
-        tmp_path, "liq_desc", {"condicoes.csv": f"{CABECALHO_CONDICOES}\nvinho,2026-10-19,23.4,53\n"}
-    )
-    texto = erros_de(pasta)
-    assert "condicoes.csv" in texto and "'liquido' desconhecido" in texto and "vinho" in texto
+    assert (tmp_path / "res" / "tabelas" / "filmagens.csv").is_file()

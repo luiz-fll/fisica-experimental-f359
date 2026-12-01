@@ -1,6 +1,0 @@
-escopo,relacao,inclinacao,ic95_inf,ic95_sup,n,gl
-dentro das filmagens (todas),log τ ~ log(L·r),-0.8888538281120187,-1.161888169971977,-0.6158194862520605,27,17
-dentro das filmagens: água,log τ ~ log(L·r),0.03858608495973783,-1.3199526693482788,1.3971248392677547,9,5
-dentro das filmagens: álcool 70%,log τ ~ log(L·r),-0.921969276514805,-1.2152242889615459,-0.6287142640680641,9,5
-dentro das filmagens: álcool 99%,log τ ~ log(L·r),-1.129043865881893,-1.3165947333798695,-0.9414929983839165,9,5
-entre filmagens (médias),log τ ~ log(L·r),-0.2393093783875739,-0.7316021629827515,0.25298340620760373,9,7

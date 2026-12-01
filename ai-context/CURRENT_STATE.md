@@ -1,44 +1,29 @@
 # Estado atual do projeto
 
-> Estado verificado em 2026-11-21, após o relatório final (rascunho). Atualizar após cada execução que alterar o repositório.
+> Repositório enxuto, criado em 2026-11-22. Histórico anterior: zip `fisica-experimental-f359-etapa13`.
 
 ## Situação
 
-Pipeline completo e registrado. Hipóteses H1 e H2 e o modelo são os do relatório parcial, sem alteração (`PROJECT.md`, seção 1A). O relatório final mantém essas hipóteses e explica, na discussão, por que não se confirmaram.
+Pipeline enxuto (parábola como método principal; reta e cúbico como comparação; análise por ciclo pela curva). Relatório no modelo do professor em `relatorio/main.tex`, com tabelas e figuras geradas pelo código. Testes: 76 passam.
 
-Verificado nesta etapa: `python -m final.analisar` sobre `final/dados/` sai com código 0 (9 filmagens processadas, 0 falhas); `python -m final.tabelas_tex` exporta 9 tabelas do relatório; 217 testes passam.
+## Resultados (saídas em `final/resultados/`)
 
-## Resultados (saídas oficiais em `final/resultados/`)
+- Taxa média (g/min): água 0,0070–0,0084; etanol 70 %: 0,0207–0,0312; isopropanol: 0,0288–0,0355.
+- Taxa no início do ensaio: 1,05–1,31 vez a média na água, 1,40–1,62 nos álcoois; no fim: 0,69–0,95 e 0,38–0,61.
+- H2 (índice do parcial): observada em 19/10 e 09/11, não em 26/10.
+- H1: não coincide em nenhum dia (com 1375 kJ/kg; também com 1142 kJ/kg).
+- Inclinação por ciclo com a curva: nos seis ensaios de álcool, o IC95% contém −1 (variação de L·r de 117 % a 226 %). Água 19/10: −0,45, com variação de 79 %. Água 26/10 e 09/11: variação de 9 a 10 %; inclinações sem significado físico.
+- K por ensaio: água 6,4–8,7 J; etanol 70 %: 11,0–15,0 J; isopropanol: 6,8–7,4 J. K não é constante entre ensaios.
+- Massa por ciclo: 0,0026–0,0109 g; desvio dos resíduos da parábola: 0,0035–0,0090 g.
 
-- H2 (ordem completa): observada em 19/10 e 09/11; não em 26/10. Observada em 2 de 3 dias.
-- H1 (ordem pelo produto $L\cdot r$): não observada em nenhum dia para os três líquidos.
-- H1 para o par água--isopropanol: razão observada/prevista por $L\cdot r$ entre 0,91 e 1,18, nos três dias; prevista só pela taxa entre 4,1 e 4,6.
-- Discussão (análises registradas no código):
-  - Inclinação de $\log\tau \times \log(L\cdot r)$, com efeitos fixos de filmagem: $-0{,}89$ [$-1{,}16$; $-0{,}62$] (n = 27 janelas); álcool 70%: $-0{,}92$; álcool 99%: $-1{,}13$; água: não estimável; entre filmagens: $-0{,}24$ [$-0{,}73$; $0{,}25$].
-  - Constância de $K = \tau\,(L\cdot r)$: CV médio dentro das filmagens $0{,}12$; entre filmagens $0{,}27$.
-  - Precisão relativa da taxa por janela: água de 5% a 52% (mediana 46%); álcool 99%, de 3% a 27%.
+## Pendências
 
-## Código e registro
-
-- `final/constantes.py`: NIST/JANAF; L da mistura por composição do vapor.
-- `final/pipeline.py`: taxa com IC, L, L·r com IC, período com IC, gráficos e tabelas por filmagem.
-- `final/comparacao.py`: comparação por dia e entre dias; razão água/álcool 99%; análise intra-filmagem (efeitos fixos, razões, constância de K, precisão). Tudo gravado em `comparacao/`.
-- `final/tabelas_tex.py` (novo): exporta as tabelas LaTeX do relatório a partir dos resultados; sem recálculo.
-- `final/metadados_filmagens.csv` (novo): horário de início e estado da caixa de cada filmagem; teste confere com os `.trk`.
-- `tests/`: 217 testes, incluindo `test_relatorio_registro.py`, que confere os cálculos usados no relatório e a consistência de colunas das tabelas.
-
-## Dados e limites
-
-- `final/dados/`, `final/dados_old/`, `final/dados_exemplo/`, `parcial/`: não modificados.
-- Caixa da balança aberta em todas as filmagens analisadas. A filmagem piloto (caixa fechada) não entra nos resultados.
-- Limitações: um pássaro por líquido por dia; tempo como fator comum dentro da filmagem; L a 25 °C; extrapolação de Antoine para o isopropanol; anotação manual dos mergulhos sem concordância medida.
-
-## Próximos passos
-
-1. Segundo anotador e concordância dos mergulhos.
-2. Mais pássaros por líquido, ou troca de pássaros entre líquidos, para estimar $K$ por pássaro.
-3. Janelas mais longas ou mais dias, para resolver a taxa da água por janela.
+- Figura do aparato: inserir o desenho do relatório parcial.
+- Calor latente da mistura: ponderado pelo líquido (1375 kJ/kg), premissa explícita; sensibilidade ao vapor (1142). Confirmar com o grupo.
+- Referências do parcial: completar.
+- Link do repositório no relatório (se for entregue).
+- Confirmar com o grupo a razão da leitura de 20 s (o parcial previa 10 s).
 
 ## Última atualização
 
-2026-11-21. Relatório final (rascunho) e registro das análises de discussão no código.
+2026-11-22.

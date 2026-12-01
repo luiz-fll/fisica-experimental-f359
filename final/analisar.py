@@ -1,31 +1,18 @@
-"""CLI, descoberta, leitura e validação das filmagens.
+"""CLI: validação das filmagens, processamento, tabelas e figuras.
 
-Este módulo lê e valida; não faz cálculos científicos. Cada filmagem é
-processada de forma isolada: um erro em uma pasta é registrado e o lote segue.
+Fluxo: descobrir as filmagens, validar os quatro CSVs de cada uma (sem modificá-los), processar as
+válidas (``final.pipeline``), gravar tabelas (CSV e LaTeX) e figuras. Uma falha em uma filmagem é
+isolada e não interrompe as demais.
 
-Fluxo:
-
-1. ``main`` interpreta ``--diretorio``, ``--saida`` e ``--janela``.
-2. ``descobrir_filmagens`` lista as subpastas diretas do diretório.
-3. ``validar_lote`` chama ``carregar_filmagem`` para cada pasta, isolando falhas.
-4. ``carregar_filmagem`` lê cada um dos quatro CSVs uma única vez e valida tudo
-   em memória. Nenhum arquivo de dados é modificado, e o ``.trk`` nunca é lido.
-5. Cada filmagem válida é processada por ``pipeline.processar_filmagem``, que grava
-   em ``--saida/<id>``. Uma falha de processamento é isolada, como a de validação.
-
-Não há correção silenciosa de dados: valores e cabeçalhos são aceitos como estão ou
-reportados como erro. Problemas de qualidade que não impedem a análise são avisos.
-
-Códigos de saída da CLI: 0 se todas as filmagens são válidas e foram processadas;
-1 se alguma é inválida ou falhou no processamento; 2 para erro de uso ou de
-configuração (diretório inexistente, saída dentro dos dados, janela inválida, nenhuma
-filmagem encontrada).
+Códigos de saída: 0 se todas as filmagens são válidas e processadas; 1 se alguma falhou;
+2 para erro de uso (diretório inexistente, saída dentro dos dados, nenhuma filmagem).
 """
 
 from __future__ import annotations
 
 import argparse
 import math
+import shutil
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -33,15 +20,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from final.comparacao import gerar_comparacao
+from final import figuras, tabelas
 from final.constantes import LIQUIDOS_CONHECIDOS
 from final.massa import MIN_LEITURAS_AJUSTE
+from final.periodos import MIN_MERGULHOS_PARA_PERIODO
 from final.pipeline import processar_filmagem
-from final.periodos import (
-    DURACAO_JANELA_PADRAO_S,
-    MIN_MERGULHOS_PARA_PERIODO,
-    ORIGEM_TEMPORAL_S,
-)
+
+ORIGEM_TEMPORAL_S: float = 0.0
 
 DIR_BASE = Path(__file__).resolve().parent
 DIR_DADOS_PADRAO = DIR_BASE / "dados"
@@ -500,40 +485,17 @@ def validar_lote(pastas: list[Path]) -> list[dict]:
 # ---------------------------------------------------------------------------
 
 
-def _janela_positiva(texto: str) -> float:
-    try:
-        valor = float(texto)
-    except ValueError as exc:
-        raise argparse.ArgumentTypeError(f"janela deve ser numérica: {texto!r}") from exc
-    if not math.isfinite(valor) or valor <= 0:
-        raise argparse.ArgumentTypeError(f"janela deve ser finita e > 0: {texto!r}")
-    return valor
 
 
 def _construir_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="python -m final.analisar",
-        description="Valida as filmagens do pássaro bebedor. Cada subpasta de --diretorio é uma filmagem.",
-    )
-    parser.add_argument(
-        "--diretorio",
-        type=Path,
-        default=DIR_DADOS_PADRAO,
-        help="diretório com as subpastas de filmagem (padrão: final/dados)",
-    )
-    parser.add_argument(
-        "--saida",
-        type=Path,
-        default=DIR_RESULTADOS_PADRAO,
-        help="diretório-base dos resultados, fora dos dados (padrão: final/resultados)",
-    )
-    parser.add_argument(
-        "--janela",
-        type=_janela_positiva,
-        default=DURACAO_JANELA_PADRAO_S,
-        help="duração da janela temporal em segundos (padrão: 200)",
-    )
-    return parser
+    p = argparse.ArgumentParser(prog="python -m final.analisar",
+                                description="Processa as filmagens e gera tabelas e figuras do relatório.")
+    p.add_argument("--diretorio", type=Path, default=DIR_DADOS_PADRAO)
+    p.add_argument("--saida", type=Path, default=DIR_RESULTADOS_PADRAO,
+                   help="pasta de saída (não pode estar dentro dos dados)")
+    p.add_argument("--relatorio", type=Path, default=None,
+                   help="se dado, copia tabelas .tex e figuras para esta pasta")
+    return p
 
 
 def _dentro_de(caminho: Path, base: Path) -> bool:
@@ -544,49 +506,28 @@ def _dentro_de(caminho: Path, base: Path) -> bool:
     return True
 
 
-def _formatar_relatorio(resultados: list[dict]) -> list[str]:
-    largura = max([len("filmagem")] + [len(item["id"]) for item in resultados]) + 2
-    cabecalho = (
-        f"{'filmagem':<{largura}}{'status':<18}{'massa':>7}{'mergulhos':>11}{'avisos':>8}{'erros':>7}"
-    )
-    linhas = [cabecalho]
+def _relatorio_validacao(resultados: list[dict]) -> list[str]:
+    largura = max([len("filmagem")] + [len(i["id"]) for i in resultados]) + 2
+    linhas = [f"{'filmagem':<{largura}}{'status':<20}{'avisos':>8}{'erros':>7}"]
     for item in resultados:
-        filmagem = item["filmagem"]
-        n_massa = len(filmagem["massa"]) if filmagem else "-"
-        n_merg = len(filmagem["mergulhadas"]) if filmagem else "-"
         erros = sum(1 for p in item["problemas"] if p.gravidade == ERRO)
         avisos = sum(1 for p in item["problemas"] if p.gravidade == AVISO)
-        linhas.append(
-            f"{item['id']:<{largura}}{item['status']:<18}{str(n_massa):>7}{str(n_merg):>11}"
-            f"{avisos:>8}{erros:>7}"
-        )
+        linhas.append(f"{item['id']:<{largura}}{item['status']:<20}{avisos:>8}{erros:>7}")
     for item in resultados:
-        if not item["problemas"]:
-            continue
-        linhas.append("")
-        linhas.append(f"[{item['id']}]")
-        for problema in item["problemas"]:
-            rotulo = "ERRO" if problema.gravidade == ERRO else "aviso"
-            linhas.append(f"  {rotulo}: {problema}")
+        if item["problemas"]:
+            linhas.append(f"[{item['id']}]")
+            linhas += [f"  {'ERRO' if p.gravidade == ERRO else 'aviso'}: {p}" for p in item["problemas"]]
     return linhas
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Ponto de entrada da CLI. Retorna o código de saída (0, 1 ou 2)."""
-    parser = _construir_parser()
-    args = parser.parse_args(argv)
-
+    args = _construir_parser().parse_args(argv)
     if not args.diretorio.is_dir():
-        print(f"erro: diretório inexistente ou não é uma pasta: {args.diretorio}", file=sys.stderr)
+        print(f"erro: diretório inexistente: {args.diretorio}", file=sys.stderr)
         return 2
     if _dentro_de(args.saida, args.diretorio):
-        print(
-            f"erro: --saida ({args.saida}) não pode estar dentro do diretório de dados "
-            f"({args.diretorio})",
-            file=sys.stderr,
-        )
+        print(f"erro: --saida não pode estar dentro de {args.diretorio}", file=sys.stderr)
         return 2
-
     try:
         pastas = descobrir_filmagens(args.diretorio)
     except NotADirectoryError as exc:
@@ -597,54 +538,50 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     resultados = validar_lote(pastas)
+    processados = []
     for item in resultados:
         if item["status"] != "valida":
             continue
         try:
-            resumo = processar_filmagem(item["filmagem"], args.janela, args.saida / item["id"])
-        except Exception as exc:  # isolamento: uma falha de processamento não derruba o lote
+            item["resultado"] = processar_filmagem(item["filmagem"])
+        except Exception as exc:  # isolamento: falha de cálculo não derruba o lote
             item["status"] = "erro_processamento"
-            item["problemas"] = list(item["problemas"]) + [
-                Problema("(processamento)", ERRO, f"{type(exc).__name__}: {exc}")
-            ]
+            item["problemas"] = list(item["problemas"]) + [Problema("(processamento)", ERRO, f"{type(exc).__name__}: {exc}")]
             continue
         item["status"] = "processada"
-        item["resultado"] = resumo
+        processados.append(item["resultado"])
 
-    processadas = sum(1 for r in resultados if r["status"] == "processada")
-    falhas = len(resultados) - processadas
-
-    comparacao_status = None
-    if processadas:
-        itens = [
-            {
-                "id": r["id"],
-                "tabelas": r["resultado"]["tabelas"],
-                "condicoes": r["filmagem"]["condicoes"],
-                "massa_df": r["resultado"]["massa_df"],
-            }
-            for r in resultados
-            if r["status"] == "processada"
-        ]
-        try:
-            gerados = gerar_comparacao(itens, args.saida)
-            comparacao_status = f"{len(gerados)} arquivo(s) de comparação em {args.saida / 'comparacao'}"
-        except Exception as exc:  # isolamento: falha de comparação não derruba as filmagens
-            comparacao_status = f"falha na comparação: {type(exc).__name__}: {exc}"
-            falhas += 1
-
-    print(f"Processamento de {len(resultados)} filmagem(ns) em {args.diretorio}")
-    for linha in _formatar_relatorio(resultados):
+    print(f"Validação de {len(resultados)} filmagem(ns) em {args.diretorio}")
+    for linha in _relatorio_validacao(resultados):
         print(linha)
-    print()
-    print(f"Processadas: {processadas}. Com falha: {falhas}. Janela: {args.janela:g} s. Saída: {args.saida}.")
-    for item in resultados:
-        if item["status"] == "processada":
-            graficos = ", ".join(item["resultado"]["graficos"]) or "nenhum"
-            print(f"  {item['id']}: {len(item['resultado']['arquivos'])} arquivo(s); gráficos: {graficos}")
-    if comparacao_status:
-        print(f"Comparação: {comparacao_status}")
-    return 0 if falhas == 0 else 1
+    if not processados:
+        print("nenhuma filmagem processada")
+        return 1
+
+    args.saida.mkdir(parents=True, exist_ok=True)
+    gravados = tabelas.gravar_tabelas(processados, args.saida / "tabelas", args.saida / "tabelas_tex")
+    sep = args.saida / "figuras"
+    sep.mkdir(parents=True, exist_ok=True)
+    figs = []
+    for r in processados:
+        if r["id"] == "alcool99_dia1":
+            figs.append(figuras.mergulhos(r["tracker"], r["mergulhadas"], r["id"], sep / "mergulhos_alcool99_dia1.png"))
+    figs.append(figuras.massa_unida(processados, sep / "massa_unida.png"))
+    figs.append(figuras.periodo_unida(processados, sep / "periodo_unida.png"))
+    figs.append(figuras.taxa_curva_unida(processados, sep / "taxa_curva_unida.png"))
+    figs.append(figuras.relacao_unida(processados, sep / "relacao_unida.png"))
+    figs.append(figuras.ciclos_unida(processados, sep / "ciclos_unida.png"))
+
+    if args.relatorio is not None:
+        (args.relatorio / "tabelas").mkdir(parents=True, exist_ok=True)
+        (args.relatorio / "figuras").mkdir(parents=True, exist_ok=True)
+        for t in (args.saida / "tabelas_tex").glob("*.tex"):
+            shutil.copyfile(t, args.relatorio / "tabelas" / t.name)
+        for f in sep.glob("*.png"):
+            shutil.copyfile(f, args.relatorio / "figuras" / f.name)
+
+    print(f"Processadas: {len(processados)}. Arquivos de tabelas: {len(gravados)}. Figuras: {len(figs)}. Saída: {args.saida}")
+    return 0 if len(processados) == len(resultados) else 1
 
 
 if __name__ == "__main__":

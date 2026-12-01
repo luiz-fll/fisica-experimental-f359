@@ -6,9 +6,8 @@ Manter e desenvolver o pipeline reprodutível de análise do experimento do pás
 
 Antes de qualquer alteração:
 1. Leia este arquivo.
-2. Leia `ai-context/CURRENT_STATE.md` e `ai-context/TASKS.md`.
+2. Leia `ai-context/CURRENT_STATE.md`.
 3. Consulte `ai-context/PROJECT.md` para os contratos técnicos e `ai-context/EXPERIMENT.md` para o contexto físico.
-4. Consulte `ai-context/HANDOFF.md` quando relevante.
 5. Inspecione os arquivos de código, dados e testes diretamente relacionados à tarefa.
 
 Não leia todo `ai-context/LOG.md` por padrão; consulte-o apenas quando precisar da origem de uma decisão. O código e os dados atuais são evidência do estado implementado; documentos de planejamento não provam que algo foi implementado.
@@ -25,22 +24,24 @@ Não leia todo `ai-context/LOG.md` por padrão; consulte-o apenas quando precisa
 
 ## Arquitetura e organização vigentes
 
-A implementação final está localizada em `final/`, não na raiz do repositório. Os módulos planejados são:
-- `final/analisar.py`: CLI, descoberta, leitura e validação das filmagens.
-- `final/pipeline.py`: orquestração de uma filmagem.
-- `final/periodos.py`: ciclos, períodos, interpolação de massa e estatísticas.
-- `final/massa.py`: ajustes globais/locais e diagnósticos da massa.
-- `final/graficos.py`: visualizações a partir de resultados calculados.
-- `final/relatorio.py`: exportação de tabelas e resumos.
+A implementação final está em `final/`. Os módulos vigentes são:
+- `final/analisar.py`: CLI, validação das filmagens e geração de tabelas e figuras.
+- `final/pipeline.py`: processamento de uma filmagem validada (números, sem gravar arquivos).
+- `final/massa.py`: parábola (método principal de taxa), reta e cúbico (comparação), com incertezas.
+- `final/curva.py`: análise pela curva, por ciclo (taxa instantânea, L·r e K por ciclo).
+- `final/periodos.py`: mergulhos, períodos e estatística.
+- `final/incertezas.py`: propagação de incertezas para L·r e K.
+- `final/constantes.py`: calor latente (NIST), Tabela 1 do parcial e estimativa da mistura como no parcial.
+- `final/figuras.py`, `final/tabelas.py`: saídas.
 
-Não mover esses arquivos para a raiz sem decisão explícita do usuário. Não criar módulos extras sem necessidade demonstrada e justificativa. `final/teste.py` é um script estrutural legado e não substitui `analisar.py` nem uma suíte automatizada.
+Não mover esses arquivos para a raiz sem decisão explícita do usuário. Não criar módulos extras sem necessidade demonstrada e justificativa.
 
 ## Integridade científica
 
 - Não invente, complete ou estime silenciosamente observações ausentes.
 - Diferencie medição, cálculo, interpolação, ajuste, hipótese e interpretação.
 - Não descarte pontos por parecerem discrepantes sem critério declarado e autorização metodológica. O movimento do pássaro pode afetar a balança; isso é limitação a diagnosticar, não justificativa automática para remover dados.
-- Não escolha janelas após observar os resultados para forçar linearidade. A duração deve ser definida antes e configurável.
+- Não escolha parâmetros de análise (duração, critério, exclusões) após observar os resultados para forçar linearidade. Eles devem ser definidos antes.
 - Não use R² isoladamente como prova de adequação do modelo; examine resíduos, quantidade e distribuição temporal dos pontos e limitações instrumentais.
 - Não conclua que uma hipótese foi validada apenas porque a ordenação observada coincide com a previsão.
 - Preserve unidades em nomes de colunas, eixos, relatórios e documentação.
@@ -71,11 +72,9 @@ Não renomear cabeçalhos ou alterar CSVs para fazê-los coincidir com uma espec
 ## Atualização da documentação agêntica
 
 Ao concluir uma tarefa técnica:
-1. Atualize `ai-context/TASKS.md` de acordo com o que foi realmente concluído.
-2. Reescreva `ai-context/CURRENT_STATE.md` com o estado verificado.
-3. Acrescente uma entrada concisa ao final de `ai-context/LOG.md`; é append-only.
-4. Atualize `ai-context/HANDOFF.md` apenas se decisões ou contexto de continuidade mudarem significativamente.
-5. Atualize `PROJECT.md` somente quando contratos/requisitos mudarem; mantenha-o alinhado ao formato real dos dados.
+1. Reescreva `ai-context/CURRENT_STATE.md` com o estado verificado.
+2. Acrescente uma entrada concisa ao final de `ai-context/LOG.md`; é append-only.
+3. Atualize `PROJECT.md` somente quando contratos/requisitos mudarem; mantenha-o alinhado ao formato real dos dados.
 6. Atualize README(s) quando instruções ou estrutura para usuários mudarem.
 
 ## Comunicação

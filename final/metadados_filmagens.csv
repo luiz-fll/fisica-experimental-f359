@@ -1,10 +1,10 @@
-id,liquido,dia,hora_inicio_video,arquivo_video,caixa_balanca,fonte_hora
-agua_dia1,agua,2026-10-19,20:29:17,WhatsApp Video 2026-10-19 at 20.29.17.mp4,aberta,nome do arquivo de vídeo (campo path do .trk)
-agua_dia2,agua,2026-10-26,20:57:46,WhatsApp Video 2026-10-26 at 20.57.46.mp4,aberta,nome do arquivo de vídeo (campo path do .trk)
-agua_dia3,agua,2026-11-09,20:41:22,WhatsApp Video 2026-11-09 at 20.41.22.mp4,aberta,nome do arquivo de vídeo (campo path do .trk)
-alcool70_dia1,alcool 70%,2026-10-19,20:36:32,WhatsApp Video 2026-10-19 at 20.36.32.mp4,aberta,nome do arquivo de vídeo (campo path do .trk)
-alcool70_dia2,alcool 70%,2026-10-26,20:24:40,WhatsApp Video 2026-10-26 at 20.24.40.mp4,aberta,nome do arquivo de vídeo (campo path do .trk)
-alcool70_dia3,alcool 70%,2026-11-09,20:45:35,WhatsApp Video 2026-11-09 at 20.45.35.mp4,aberta,nome do arquivo de vídeo (campo path do .trk)
-alcool99_dia1,alcool 99%,2026-10-19,20:33:00,WhatsApp Video 2026-10-19 at 20.33.00.mp4,aberta,nome do arquivo de vídeo (campo path do .trk)
-alcool99_dia2,alcool 99%,2026-10-26,20:20:55,WhatsApp Video 2026-10-26 at 20.20.55.mp4,aberta,nome do arquivo de vídeo (campo path do .trk)
-alcool99_dia3,alcool 99%,2026-11-09,20:50:07,WhatsApp Video 2026-11-09 at 20.50.07.mp4,aberta,nome do arquivo de vídeo (campo path do .trk)
+id,liquido,dia,caixa_balanca
+agua_dia1,agua,2026-10-19,aberta
+agua_dia2,agua,2026-10-26,aberta
+agua_dia3,agua,2026-11-09,aberta
+alcool70_dia1,alcool 70%,2026-10-19,aberta
+alcool70_dia2,alcool 70%,2026-10-26,aberta
+alcool70_dia3,alcool 70%,2026-11-09,aberta
+alcool99_dia1,alcool 99%,2026-10-19,aberta
+alcool99_dia2,alcool 99%,2026-10-26,aberta
+alcool99_dia3,alcool 99%,2026-11-09,aberta

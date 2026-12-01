@@ -1,0 +1,4 @@
+dia,ordem_observada,H1_ordem_prevista_L_r,H1_concorda,H1_concorda_com_L_vapor,H2_ordem_prevista_indice,H2_concorda
+2026-10-19,isopropanol 99 % < etanol 70 % < água,etanol 70 % < isopropanol 99 % < água,False,False,isopropanol 99 % < etanol 70 % < água,True
+2026-10-26,isopropanol 99 % < água < etanol 70 %,etanol 70 % < isopropanol 99 % < água,False,False,isopropanol 99 % < etanol 70 % < água,False
+2026-11-09,isopropanol 99 % < etanol 70 % < água,etanol 70 % < isopropanol 99 % < água,False,False,isopropanol 99 % < etanol 70 % < água,True
